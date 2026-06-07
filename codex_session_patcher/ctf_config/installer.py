@@ -20,6 +20,11 @@ from .status import (
     check_ctf_status, CTFStatus, GLOBAL_MARKER, CTF_MARKER,
     DEFAULT_CLAUDE_CTF_WORKSPACE, DEFAULT_OPENCODE_CTF_WORKSPACE,
 )
+from ..reverse_skill_integration import (
+    DEFAULT_BUNDLE_DIR,
+    build_integration_prompt,
+    ensure_reverse_skill_bundle,
+)
 
 
 class CTFConfigInstaller:
@@ -61,6 +66,14 @@ class CTFConfigInstaller:
                 return tpl['prompt']
         return BUILTIN_TEMPLATES['codex'][0]['prompt']
 
+    def _compose_effective_prompt(self, prompt_content: str, bundle_dir: str = DEFAULT_BUNDLE_DIR) -> str:
+        """将基础 CTF 提示词与 reverse-skill 代理提示拼接。"""
+        base = (prompt_content or '').rstrip()
+        integration = build_integration_prompt(bundle_dir=bundle_dir).strip()
+        if integration and integration not in base:
+            base = f"{base}\n\n{integration}" if base else integration
+        return base + "\n"
+
     def _normalize_injection_mode(self, injection_mode: Optional[str]) -> str:
         """归一化 Codex 提示词注入模式。"""
         mode = injection_mode or self.INJECTION_MODE_APPEND
@@ -90,10 +103,15 @@ class CTFConfigInstaller:
                 if success:
                     details.append("✓ 已自动禁用全局模式")
 
-            # 2. 确定 prompt 文件名和内容
+            # 2. 确定 prompt 文件名和内容，并同步 reverse-skill 本地代理包
             prompt_file = self._get_prompt_file()
             prompt_path = os.path.join(self.prompts_dir, prompt_file)
-            prompt_content = custom_prompt or self._get_prompt_content()
+            base_prompt_content = custom_prompt or self._get_prompt_content()
+            bundle_status = ensure_reverse_skill_bundle()
+            prompt_content = self._compose_effective_prompt(
+                base_prompt_content,
+                bundle_dir=str(bundle_status.get('bundle_dir', DEFAULT_BUNDLE_DIR)),
+            )
 
             # 3. 确保 prompts 目录存在
             os.makedirs(self.prompts_dir, exist_ok=True)
@@ -118,6 +136,8 @@ class CTFConfigInstaller:
 
             # 构建详细消息
             details.append(f"✓ 已创建安全测试提示词: {prompt_path}")
+            details.append(f"✓ 已同步 reverse-skill 代理包: {bundle_status.get('bundle_dir', DEFAULT_BUNDLE_DIR)}")
+            details.append(f"✓ reverse-skill 路由入口: {bundle_status.get('router_path', '')}")
             for backup_path in backup_paths:
                 details.append(f"✓ 已备份原配置到: {backup_path}")
             if profile_added:

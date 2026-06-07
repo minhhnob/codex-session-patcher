@@ -9,6 +9,7 @@ import sys
 import argparse
 import shutil
 from datetime import datetime
+from typing import cast
 
 import json as _json
 
@@ -183,6 +184,43 @@ def handle_opencode_ctf_uninstall():
         print(f'❌ {message}')
 
 
+def handle_reverse_skill_sync(bundle_dir: str | None = None):
+    """同步本地 reverse-skill 代理包。"""
+    from .reverse_skill_integration import DEFAULT_BUNDLE_DIR, ensure_reverse_skill_bundle
+
+    target_dir = bundle_dir or DEFAULT_BUNDLE_DIR
+    status = ensure_reverse_skill_bundle(bundle_dir=target_dir)
+    print('✅ reverse-skill 代理包已同步')
+    print(f"  目录: {status['bundle_dir']}")
+    print(f"  Router: {status['router_path']}")
+    print(f"  Manifest: {status['manifest_path']}")
+    print(f"  已复制 skill 目录数: {status['copied_skill_directories']}")
+    roots = cast(list[str], status.get('available_source_roots') or [])
+    if roots:
+        print('  来源:')
+        for src in roots:
+            print(f'    - {src}')
+    else:
+        print('  来源: 未检测到 Hermes 本地 skill 源，已生成 fallback metadata')
+
+
+def handle_reverse_skill_proxy_install(project_root: str, bundle_dir: str | None = None):
+    """为项目写入 reverse-skill 代理 AGENTS.md。"""
+    from .reverse_skill_integration import DEFAULT_BUNDLE_DIR, ensure_reverse_skill_bundle, install_project_proxy
+
+    target_dir = bundle_dir or DEFAULT_BUNDLE_DIR
+    bundle_status = ensure_reverse_skill_bundle(bundle_dir=target_dir)
+    proxy_status = install_project_proxy(
+        project_root=project_root,
+        bundle_dir=cast(str, bundle_status['bundle_dir']),
+    )
+    print('✅ 已安装项目级 reverse-skill 代理')
+    print(f"  项目目录: {proxy_status['project_root']}")
+    print(f"  AGENTS.md: {proxy_status['agents_path']}")
+    print(f"  Router: {bundle_status['router_path']}")
+    print('  建议启动: cd <project> && codex -p ctf')
+
+
 def handle_rewrite(original_request: str):
     """改写提示词"""
     config = load_config()
@@ -314,6 +352,12 @@ def main():
     parser.add_argument('--install-opencode-ctf', action='store_true', help='安装 OpenCode 安全测试配置')
     parser.add_argument('--uninstall-opencode-ctf', action='store_true', help='卸载 OpenCode 安全测试配置')
 
+    # reverse-skill 代理集成
+    parser.add_argument('--sync-reverse-skills', action='store_true', help='同步本地 reverse-skill 代理包到 ~/.codex-patcher/reverse-skill')
+    parser.add_argument('--install-reverse-skill-proxy', action='store_true', help='为项目写入 reverse-skill 代理 AGENTS.md')
+    parser.add_argument('--project-root', type=str, help='项目根目录（配合 --install-reverse-skill-proxy 使用）')
+    parser.add_argument('--reverse-skill-dir', type=str, help='reverse-skill 代理包目录（默认: ~/.codex-patcher/reverse-skill）')
+
     # 提示词改写参数
     parser.add_argument('--rewrite', type=str, metavar='REQUEST', help='改写提示词')
 
@@ -346,6 +390,17 @@ def main():
 
     if args.uninstall_opencode_ctf:
         handle_opencode_ctf_uninstall()
+        return
+
+    if args.sync_reverse_skills:
+        handle_reverse_skill_sync(args.reverse_skill_dir)
+        return
+
+    if args.install_reverse_skill_proxy:
+        if not args.project_root:
+            print('错误: --install-reverse-skill-proxy 需要同时提供 --project-root')
+            sys.exit(1)
+        handle_reverse_skill_proxy_install(args.project_root, args.reverse_skill_dir)
         return
 
     # 提示词改写

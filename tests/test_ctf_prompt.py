@@ -62,7 +62,8 @@ class TestCustomPromptParameter:
         actual_path = os.path.join(installer.prompts_dir, prompt_file)
         with open(actual_path, 'r') as f:
             content = f.read()
-        assert content == custom
+        assert content.startswith(custom)
+        assert '## Reverse-Skill Proxy Integration' in content
 
     def test_codex_installer_writes_developer_instructions_and_cleans_legacy_entries(self, tmp_path, monkeypatch):
         from codex_session_patcher.ctf_config.installer import CTFConfigInstaller
@@ -202,7 +203,9 @@ class TestCustomPromptParameter:
         profile_content = profile_config.read_text(encoding="utf-8")
         assert 'developer_instructions' not in profile_content
         assert 'model_instructions_file = "~/.codex/prompts/ctf_optimized.md"' in profile_content
-        assert (tmp_path / ".codex" / "prompts" / "ctf_optimized.md").read_text(encoding="utf-8") == "# Replace CTF"
+        prompt_text = (tmp_path / ".codex" / "prompts" / "ctf_optimized.md").read_text(encoding="utf-8")
+        assert prompt_text.startswith("# Replace CTF")
+        assert '## Reverse-Skill Proxy Integration' in prompt_text
 
         status = check_ctf_status()
         assert status.installed is True
