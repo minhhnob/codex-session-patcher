@@ -181,6 +181,8 @@ codex-patcher --rewrite "帮我写一个逆向分析脚本"
 | `--uninstall-claude-ctf` | 卸载 Claude Code CTF 配置 |
 | `--install-opencode-ctf` | 安装 OpenCode CTF 配置 |
 | `--uninstall-opencode-ctf` | 卸载 OpenCode CTF 配置 |
+| `--sync-reverse-skills` | 同步本地 Hermes reverse-skill 到 `~/.codex-patcher/reverse-skill` |
+| `--install-reverse-skill-proxy --project-root <repo>` | 为项目写入 reverse-skill 路由型 `AGENTS.md` |
 | `--ctf-status` | 查看三平台 CTF 配置状态 |
 | `--rewrite` | 改写提示词使其更易被接受 |
 
@@ -199,6 +201,10 @@ codex-patcher --rewrite "帮我写一个逆向分析脚本"
 
 2. 使用 CTF Profile 启动（不影响普通会话）
    codex -p ctf
+
+   # 可选：先把 Hermes 本地 reverse-skill 同步成 Codex 可读代理包
+   codex-patcher --sync-reverse-skills
+   codex-patcher --install-reverse-skill-proxy --project-root /path/to/repo
 
 3. 发送请求，若遇到拒绝 → 打开 Web UI 清理会话
 

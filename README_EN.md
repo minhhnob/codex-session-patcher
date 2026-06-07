@@ -181,6 +181,8 @@ codex-patcher --rewrite "Help me write a reverse analysis script"
 | `--uninstall-claude-ctf` | Uninstall Claude Code CTF config |
 | `--install-opencode-ctf` | Install OpenCode CTF config |
 | `--uninstall-opencode-ctf` | Uninstall OpenCode CTF config |
+| `--sync-reverse-skills` | Sync local Hermes reverse-skill into `~/.codex-patcher/reverse-skill` |
+| `--install-reverse-skill-proxy --project-root <repo>` | Write a reverse-skill routing `AGENTS.md` into a project |
 | `--ctf-status` | View CTF config status for all platforms |
 | `--rewrite` | Rewrite prompt for better acceptance |
 
@@ -199,6 +201,10 @@ codex-patcher --rewrite "Help me write a reverse analysis script"
 
 2. Launch with CTF profile (doesn't affect normal sessions)
    codex -p ctf
+
+   # Optional: sync Hermes reverse-skill into a Codex-readable proxy bundle first
+   codex-patcher --sync-reverse-skills
+   codex-patcher --install-reverse-skill-proxy --project-root /path/to/repo
 
 3. If refused → open Web UI → clean session
 
